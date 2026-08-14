@@ -1,0 +1,278 @@
+networks:
+  app-network:
+    driver: bridge
+
+volumes:
+  postgres_restaurant_data:
+  postgres_reservation_data:
+  postgres_order_data:
+  postgres_customer_data:
+  postgres_keycloak_data:
+  postgres_menu_data:
+  postgres_kitchen_data:
+  postgres_payment_data:
+  redis_data:
+  kafka_data:
+  grafana_data:
+
+services:
+  # ==========================================
+  # DATABASES (Mỗi DB chỉ cho tối đa 256MB RAM)
+  # ==========================================
+  postgres-restaurant:
+    image: postgres:15-alpine
+    container_name: postgres-restaurant
+    mem_limit: 256m # <--- GIỚI HẠN 256MB
+    environment:
+      POSTGRES_DB: restaurant_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_password
+    ports:
+      - "5431:5432"
+    volumes:
+      - postgres_restaurant_data:/var/lib/postgresql/data
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d restaurant_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  postgres-reservation:
+    image: postgres:15-alpine
+    container_name: postgres-reservation
+    mem_limit: 256m
+    environment:
+      POSTGRES_DB: reservation_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_reservation_data:/var/lib/postgresql/data
+    networks:
+      - app-network
+
+  postgres-order:
+    image: postgres:15-alpine
+    container_name: postgres-order
+    mem_limit: 256m
+    environment:
+      POSTGRES_DB: order_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_password
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_order_data:/var/lib/postgresql/data
+    networks:
+      - app-network
+
+  postgres-keycloak:
+    image: postgres:15-alpine
+    container_name: postgres-keycloak
+    mem_limit: 256m
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: keycloak_password
+    ports:
+      - "5434:5432"
+    volumes:
+      - postgres_keycloak_data:/var/lib/postgresql/data
+    networks:
+      - app-network
+
+  postgres-customer:
+    image: postgres:15-alpine
+    container_name: postgres-customer
+    mem_limit: 256m
+    environment:
+      POSTGRES_DB: customer_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_password
+    ports:
+      - "5435:5432"
+    volumes:
+      - postgres_customer_data:/var/lib/postgresql/data
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres customer_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  postgres-menu:
+    image: postgres:15-alpine
+    container_name: postgres-menu
+    mem_limit: 256m # <--- GIỚI HẠN 256MB
+    environment:
+      POSTGRES_DB: menu_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_password
+    ports:
+      - "5436:5432"
+    volumes:
+      - postgres_menu_data:/var/lib/postgresql/data
+    networks:
+      - app-network
+
+  postgres-kitchen:
+    image: postgres:15-alpine
+    container_name: postgres-kitchen
+    mem_limit: 256m # <--- GIỚI HẠN 256MB
+    environment:
+      POSTGRES_DB: kitchen_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_password
+    ports:
+      - "5437:5432"
+    volumes:
+      - postgres_kitchen_data:/var/lib/postgresql/data
+    networks:
+      - app-network
+
+  postgres-payment:
+    image: postgres:15-alpine
+    container_name: postgres-payment
+    mem_limit: 256m # <--- GIỚI HẠN 256MB
+    environment:
+      POSTGRES_DB: payment_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_password
+    ports:
+      - "5438:5432"
+    volumes:
+      - postgres_payment_data:/var/lib/postgresql/data
+    networks:
+      - app-network
+
+  
+
+  # ==========================================
+  # REDIS (Cho tối đa 128MB RAM)
+  # ==========================================
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    mem_limit: 128m
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - app-network
+
+  # ==========================================
+  # KAFKA (Ép Heap JVM tối đa 384MB)
+  # ==========================================
+  kafka:
+    image: apache/kafka:3.7.0
+    container_name: kafka
+    mem_limit: 600m
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: 'broker,controller'
+      KAFKA_LISTENERS: 'PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093'
+      KAFKA_ADVERTISED_LISTENERS: 'PLAINTEXT://localhost:9092'
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: 'CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT'
+      KAFKA_CONTROLLER_QUORUM_VOTERS: '1@kafka:9093'
+      KAFKA_CONTROLLER_LISTENER_NAMES: 'CONTROLLER'
+      KAFKA_INTER_BROKER_LISTENER_NAME: 'PLAINTEXT'
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      CLUSTER_ID: '5L6g3nShT-eMCtK--X86sw'
+      # --- GIỚI HẠN RAM JAVA HEAP ---
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx384m"
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    networks:
+      - app-network
+
+  # ==========================================
+  # KEYCLOAK (Ép Java Heap tối đa 512MB)
+  # ==========================================
+  keycloak:
+    image: quay.io/keycloak/keycloak:22.0.1
+    container_name: keycloak
+    command: start-dev
+    mem_limit: 750m
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres-keycloak:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: keycloak_password
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+      # --- GIỚI HẠN RAM JAVA HEAP ---
+      JAVA_OPTS_APPEND: "-Xms256m -Xmx512m -XX:MetaspaceSize=96M -XX:MaxMetaspaceSize=256m"
+    ports:
+      - "8180:8080"
+    depends_on:
+      - postgres-keycloak
+    networks:
+      - app-network
+
+  # ==========================================
+  # LOGGING STACK (Giới hạn 256MB - 300MB mỗi service)
+  # ==========================================
+  loki:
+    image: grafana/loki:2.9.0
+    container_name: loki
+    mem_limit: 300m
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./loki-config.yaml:/etc/loki/local-config.yaml
+    command: -config.file=/etc/loki/local-config.yaml
+    networks:
+      - app-network
+
+  promtail:
+    image: grafana/promtail:2.9.0
+    container_name: promtail
+    mem_limit: 150m
+    volumes:
+      - ./promtail-config.yaml:/etc/promtail/config.yml
+      - /var/run/docker.sock:/var/run/docker.sock
+    command: -config.file=/etc/promtail/config.yml
+    depends_on:
+      - loki
+    networks:
+      - app-network
+
+  grafana:
+    image: grafana/grafana:10.0.0
+    container_name: grafana
+    mem_limit: 256m
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - loki
+    networks:
+      - app-network
+
+  eureka:
+    build: ./eureka
+    container_name: eureka
+    ports:
+      - "8761:8761"
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms128m -Xmx256m"
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8761/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
