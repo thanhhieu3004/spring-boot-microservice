@@ -13,7 +13,6 @@ volumes:
   postgres_payment_data:
   redis_data:
   kafka_data:
-  grafana_data:
 
 services:
   # ==========================================
@@ -178,8 +177,8 @@ services:
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: 'broker,controller'
-      KAFKA_LISTENERS: 'PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093'
-      KAFKA_ADVERTISED_LISTENERS: 'PLAINTEXT://localhost:9092'
+      KAFKA_LISTENERS: 'PLAINTEXT://35.197.151.133:9092,CONTROLLER://35.197.151.133:9093'
+      KAFKA_ADVERTISED_LISTENERS: 'PLAINTEXT://35.197.151.133:9092'
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: 'CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT'
       KAFKA_CONTROLLER_QUORUM_VOTERS: '1@kafka:9093'
       KAFKA_CONTROLLER_LISTENER_NAMES: 'CONTROLLER'
@@ -220,46 +219,6 @@ services:
   # ==========================================
   # LOGGING STACK (Giới hạn 256MB - 300MB mỗi service)
   # ==========================================
-  loki:
-    image: grafana/loki:2.9.0
-    container_name: loki
-    mem_limit: 300m
-    ports:
-      - "3100:3100"
-    volumes:
-      - ./loki-config.yaml:/etc/loki/local-config.yaml
-    command: -config.file=/etc/loki/local-config.yaml
-    networks:
-      - app-network
-
-  promtail:
-    image: grafana/promtail:2.9.0
-    container_name: promtail
-    mem_limit: 150m
-    volumes:
-      - ./promtail-config.yaml:/etc/promtail/config.yml
-      - /var/run/docker.sock:/var/run/docker.sock
-    command: -config.file=/etc/promtail/config.yml
-    depends_on:
-      - loki
-    networks:
-      - app-network
-
-  grafana:
-    image: grafana/grafana:10.0.0
-    container_name: grafana
-    mem_limit: 256m
-    ports:
-      - "3000:3000"
-    environment:
-      - GF_SECURITY_ADMIN_USER=admin
-      - GF_SECURITY_ADMIN_PASSWORD=admin
-    volumes:
-      - grafana_data:/var/lib/grafana
-    depends_on:
-      - loki
-    networks:
-      - app-network
 
   eureka:
     build: ./eureka
