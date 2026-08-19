@@ -185,8 +185,6 @@ services:
       KAFKA_INTER_BROKER_LISTENER_NAME: 'PLAINTEXT'
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       CLUSTER_ID: '5L6g3nShT-eMCtK--X86sw'
-      # --- GIỚI HẠN RAM JAVA HEAP ---
-      KAFKA_HEAP_OPTS: "-Xms256m -Xmx384m"
     volumes:
       - kafka_data:/var/lib/kafka/data
     networks:
