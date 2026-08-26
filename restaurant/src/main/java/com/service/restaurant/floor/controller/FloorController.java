@@ -71,11 +71,19 @@ public class FloorController {
         @RequestParam("restaurantId") Long restaurantId,
         @RequestParam("floorId") Long floorId
     ){
-        restaurantStatusService.updateStatusFloor(restaurantId, floorId, "ACTIVE");
-        ApiResponse<?> apiResponse = ApiResponse.builder()
-                            .body(null)
-                            .message("ACTIVE lầu thành công")
-                            .build();
-        return ResponseEntity.ok(apiResponse);
+        try {
+            restaurantStatusService.updateStatusFloor(restaurantId, floorId, "ACTIVE");
+            ApiResponse<?> apiResponse = ApiResponse.builder()
+                                .body(null)
+                                .message("ACTIVE lầu thành công")
+                                .build();
+            return ResponseEntity.ok(apiResponse);
+        } catch (Exception e) {
+             ApiResponse<?> apiResponse = ApiResponse.builder()
+                                .body(null)
+                                .message(e.getMessage())
+                                .build();
+            return ResponseEntity.badRequest().body(apiResponse);
+        }
     }
 }

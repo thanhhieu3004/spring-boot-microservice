@@ -53,7 +53,7 @@ public class RestaurantStatusService {
 
     public void updateStatusFloor(Long restaurantId, Long floorId, String status){
         if(status.equals("ACTIVE")){
-            RestaurantEntity restaurantEntity = restaurantService.getById(floorId);
+            RestaurantEntity restaurantEntity = restaurantService.getById(restaurantId);
             if(restaurantEntity == null) return;
             if(restaurantEntity.getStatus().equals("INACTIVE")){
                 throw new RuntimeException("Nhà hàng đang tạm ngừng hoạt động");
