@@ -171,7 +171,6 @@ services:
   kafka:
     image: apache/kafka:3.7.0
     container_name: kafka
-    mem_limit: 600m
     ports:
       - "9092:9092"
     environment:
