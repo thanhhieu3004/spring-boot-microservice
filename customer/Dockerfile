@@ -4,8 +4,8 @@ WORKDIR /app
 COPY . .
 RUN mvn clean package -DskipTests
 
-# Stage 2: Chạy ứng dụng bằng Java 17
-FROM openjdk:17-jdk-slim
+# Stage 2: Chạy ứng dụng (Đã đổi sang eclipse-temurin nhẹ và chuẩn hơn)
+FROM eclipse-temurin:17-jre-alpine
 WORKDIR /app
 COPY --from=builder /app/target/*.jar app.jar
 ENTRYPOINT ["java", "-jar", "app.jar"]
