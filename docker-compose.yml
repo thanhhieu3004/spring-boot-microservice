@@ -15,13 +15,15 @@ volumes:
   kafka_data:
 
 services:
-  # ==========================================
-  # DATABASES (Mỗi DB chỉ cho tối đa 256MB RAM)
-  # ==========================================
+
+  # ============================================================
+  # DATABASES
+  # ============================================================
+
   postgres-restaurant:
     image: postgres:15-alpine
     container_name: postgres-restaurant
-    mem_limit: 256m # <--- GIỚI HẠN 256MB
+    mem_limit: 256m
     environment:
       POSTGRES_DB: restaurant_db
       POSTGRES_USER: postgres
@@ -39,6 +41,7 @@ services:
       retries: 5
       start_period: 20s
 
+
   postgres-reservation:
     image: postgres:15-alpine
     container_name: postgres-reservation
@@ -53,6 +56,7 @@ services:
       - postgres_reservation_data:/var/lib/postgresql/data
     networks:
       - app-network
+
 
   postgres-order:
     image: postgres:15-alpine
@@ -69,6 +73,7 @@ services:
     networks:
       - app-network
 
+
   postgres-keycloak:
     image: postgres:15-alpine
     container_name: postgres-keycloak
@@ -83,6 +88,7 @@ services:
       - postgres_keycloak_data:/var/lib/postgresql/data
     networks:
       - app-network
+
 
   postgres-customer:
     image: postgres:15-alpine
@@ -99,15 +105,16 @@ services:
     networks:
       - app-network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres customer_db"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d customer_db"]
       interval: 5s
       timeout: 5s
       retries: 10
 
+
   postgres-menu:
     image: postgres:15-alpine
     container_name: postgres-menu
-    mem_limit: 256m # <--- GIỚI HẠN 256MB
+    mem_limit: 256m
     environment:
       POSTGRES_DB: menu_db
       POSTGRES_USER: postgres
@@ -119,10 +126,11 @@ services:
     networks:
       - app-network
 
+
   postgres-kitchen:
     image: postgres:15-alpine
     container_name: postgres-kitchen
-    mem_limit: 256m # <--- GIỚI HẠN 256MB
+    mem_limit: 256m
     environment:
       POSTGRES_DB: kitchen_db
       POSTGRES_USER: postgres
@@ -134,10 +142,11 @@ services:
     networks:
       - app-network
 
+
   postgres-payment:
     image: postgres:15-alpine
     container_name: postgres-payment
-    mem_limit: 256m # <--- GIỚI HẠN 256MB
+    mem_limit: 256m
     environment:
       POSTGRES_DB: payment_db
       POSTGRES_USER: postgres
@@ -149,11 +158,11 @@ services:
     networks:
       - app-network
 
-  
 
-  # ==========================================
-  # REDIS (Cho tối đa 128MB RAM)
-  # ==========================================
+  # ============================================================
+  # REDIS
+  # ============================================================
+
   redis:
     image: redis:7-alpine
     container_name: redis
@@ -165,70 +174,510 @@ services:
     networks:
       - app-network
 
-  # ==========================================
-  # KAFKA (Ép Heap JVM tối đa 384MB)
-  # ==========================================
+
+  # ============================================================
+  # KAFKA
+  # ============================================================
+
   kafka:
     image: apache/kafka:3.7.0
     container_name: kafka
+    mem_limit: 512m
     ports:
       - "9092:9092"
     environment:
       KAFKA_NODE_ID: 1
-      KAFKA_PROCESS_ROLES: 'broker,controller'
-      KAFKA_LISTENERS: 'PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093'
-      KAFKA_ADVERTISED_LISTENERS: 'PLAINTEXT://35.197.151.133:9092'
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: 'CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT'
-      KAFKA_CONTROLLER_QUORUM_VOTERS: '1@kafka:9093'
-      KAFKA_CONTROLLER_LISTENER_NAMES: 'CONTROLLER'
-      KAFKA_INTER_BROKER_LISTENER_NAME: 'PLAINTEXT'
+      KAFKA_PROCESS_ROLES: "broker,controller"
+
+      KAFKA_LISTENERS: "PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093"
+
+      KAFKA_ADVERTISED_LISTENERS: "PLAINTEXT://35.197.151.133:9092"
+
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT"
+
+      KAFKA_CONTROLLER_QUORUM_VOTERS: "1@kafka:9093"
+
+      KAFKA_CONTROLLER_LISTENER_NAMES: "CONTROLLER"
+
+      KAFKA_INTER_BROKER_LISTENER_NAME: "PLAINTEXT"
+
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-      CLUSTER_ID: '5L6g3nShT-eMCtK--X86sw'
+
+      CLUSTER_ID: "5L6g3nShT-eMCtK--X86sw"
+
     volumes:
       - kafka_data:/var/lib/kafka/data
+
     networks:
       - app-network
 
-  # ==========================================
-  # KEYCLOAK (Ép Java Heap tối đa 512MB)
-  # ==========================================
+
+  # ============================================================
+  # KEYCLOAK
+  # ============================================================
+
   keycloak:
     image: quay.io/keycloak/keycloak:22.0.1
     container_name: keycloak
+
     command: start-dev
+
     mem_limit: 750m
+
     environment:
       KC_DB: postgres
+
       KC_DB_URL: jdbc:postgresql://postgres-keycloak:5432/keycloak
+
       KC_DB_USERNAME: keycloak
+
       KC_DB_PASSWORD: keycloak_password
+
       KEYCLOAK_ADMIN: admin
+
       KEYCLOAK_ADMIN_PASSWORD: admin
-      # --- GIỚI HẠN RAM JAVA HEAP ---
-      JAVA_OPTS_APPEND: "-Xms256m -Xmx512m -XX:MetaspaceSize=96M -XX:MaxMetaspaceSize=256m"
+
+      JAVA_OPTS_APPEND: >
+        -Xms256m
+        -Xmx512m
+        -XX:MetaspaceSize=96M
+        -XX:MaxMetaspaceSize=256m
+
     ports:
       - "8180:8080"
+
     depends_on:
       - postgres-keycloak
+
     networks:
       - app-network
 
-  # ==========================================
-  # LOGGING STACK (Giới hạn 256MB - 300MB mỗi service)
-  # ==========================================
+
+  # ============================================================
+  # EUREKA SERVER
+  # ============================================================
 
   eureka:
-    build: ./eureka
+    build:
+      context: ./eureka
+      dockerfile: Dockerfile
+
     container_name: eureka
+
     ports:
       - "8761:8761"
+
     environment:
       JAVA_TOOL_OPTIONS: "-Xms128m -Xmx256m"
+
     networks:
       - app-network
+
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8761/actuator/health"]
+      test:
+        [
+          "CMD",
+          "curl",
+          "-f",
+          "http://localhost:8761/actuator/health"
+        ]
       interval: 10s
       timeout: 5s
       retries: 20
 
+
+  # ============================================================
+  # IDENTITY SERVICE
+  # ============================================================
+
+  identity:
+    build:
+      context: ./identity
+      dockerfile: Dockerfile
+
+    container_name: identity
+
+    ports:
+      - "8002:8002"
+
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms128m -Xmx256m"
+
+      SPRING_APPLICATION_NAME: identity-service
+
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka/
+
+      # Keycloak chạy cùng Docker network
+      KEYCLOAK_URL: http://keycloak:8080
+
+    depends_on:
+      eureka:
+        condition: service_healthy
+
+      keycloak:
+        condition: service_started
+
+    networks:
+      - app-network
+
+
+  # ============================================================
+  # RESTAURANT SERVICE
+  # ============================================================
+
+  restaurant:
+    build:
+      context: ./restaurant
+      dockerfile: Dockerfile
+
+    container_name: restaurant
+
+    ports:
+      - "8080:8080"
+
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms128m -Xmx256m"
+
+      SPRING_APPLICATION_NAME: restaurant
+
+      # PostgreSQL
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-restaurant:5432/restaurant_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres_password
+
+      # Eureka
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka/
+
+      # Redis
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+
+      # Kafka
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+
+    depends_on:
+      postgres-restaurant:
+        condition: service_healthy
+
+      eureka:
+        condition: service_healthy
+
+      redis:
+        condition: service_started
+
+      kafka:
+        condition: service_started
+
+    networks:
+      - app-network
+
+
+  # ============================================================
+  # MENU SERVICE
+  # ============================================================
+
+  menu:
+    build:
+      context: ./menu
+      dockerfile: Dockerfile
+
+    container_name: menu
+
+    ports:
+      - "8001:8001"
+
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms128m -Xmx256m"
+
+      SPRING_APPLICATION_NAME: menu
+
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-menu:5432/menu_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres_password
+
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka/
+
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+
+    depends_on:
+      postgres-menu:
+        condition: service_started
+
+      eureka:
+        condition: service_healthy
+
+      redis:
+        condition: service_started
+
+      kafka:
+        condition: service_started
+
+    networks:
+      - app-network
+
+
+  # ============================================================
+  # CUSTOMER SERVICE
+  # ============================================================
+
+  customer:
+    build:
+      context: ./customer
+      dockerfile: Dockerfile
+
+    container_name: customer
+
+    ports:
+      - "8003:8003"
+
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms128m -Xmx256m"
+
+      SPRING_APPLICATION_NAME: customer
+
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-customer:5432/customer_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres_password
+
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka/
+
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+
+    depends_on:
+      postgres-customer:
+        condition: service_healthy
+
+      eureka:
+        condition: service_healthy
+
+      kafka:
+        condition: service_started
+
+    networks:
+      - app-network
+
+
+  # ============================================================
+  # RESERVATION SERVICE
+  # ============================================================
+
+  reservation:
+    build:
+      context: ./reservation
+      dockerfile: Dockerfile
+
+    container_name: reservation
+
+    ports:
+      - "8004:8004"
+
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms128m -Xmx256m"
+
+      SPRING_APPLICATION_NAME: reservation
+
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-reservation:5432/reservation_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres_password
+
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka/
+
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+
+    depends_on:
+      postgres-reservation:
+        condition: service_started
+
+      eureka:
+        condition: service_healthy
+
+      redis:
+        condition: service_started
+
+      kafka:
+        condition: service_started
+
+    networks:
+      - app-network
+
+
+  # ============================================================
+  # KITCHEN SERVICE
+  # ============================================================
+
+  kitchen:
+    build:
+      context: ./kitchen
+      dockerfile: Dockerfile
+
+    container_name: kitchen
+
+    ports:
+      - "8005:8005"
+
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms128m -Xmx256m"
+
+      SPRING_APPLICATION_NAME: kitchen
+
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-kitchen:5432/kitchen_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres_password
+
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka/
+
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+
+    depends_on:
+      postgres-kitchen:
+        condition: service_started
+
+      eureka:
+        condition: service_healthy
+
+      kafka:
+        condition: service_started
+
+    networks:
+      - app-network
+
+
+  # ============================================================
+  # ORDER SERVICE
+  # ============================================================
+
+  order:
+    build:
+      context: ./order
+      dockerfile: Dockerfile
+
+    container_name: order
+
+    ports:
+      - "8007:8007"
+
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms128m -Xmx256m"
+
+      SPRING_APPLICATION_NAME: order
+
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-order:5432/order_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres_password
+
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka/
+
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+
+    depends_on:
+      postgres-order:
+        condition: service_started
+
+      eureka:
+        condition: service_healthy
+
+      kafka:
+        condition: service_started
+
+    networks:
+      - app-network
+
+
+  # ============================================================
+  # PAYMENT SERVICE
+  # ============================================================
+
+  payment:
+    build:
+      context: ./payment
+      dockerfile: Dockerfile
+
+    container_name: payment
+
+    ports:
+      - "8008:8008"
+
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms128m -Xmx256m"
+
+      SPRING_APPLICATION_NAME: payment
+
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-payment:5432/payment_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres_password
+
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka/
+
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+
+    depends_on:
+      postgres-payment:
+        condition: service_started
+
+      eureka:
+        condition: service_healthy
+
+      kafka:
+        condition: service_started
+
+    networks:
+      - app-network
+
+
+  # ============================================================
+  # API GATEWAY
+  # ============================================================
+
+  api_gateway:
+    build:
+      context: ./api_gateway
+      dockerfile: Dockerfile
+
+    container_name: api_gateway
+
+    ports:
+      - "8087:8087"
+
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms128m -Xmx256m"
+
+      SPRING_APPLICATION_NAME: api_gateway
+
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka/
+
+    depends_on:
+      eureka:
+        condition: service_healthy
+
+      identity:
+        condition: service_started
+
+      restaurant:
+        condition: service_started
+
+      menu:
+        condition: service_started
+
+      customer:
+        condition: service_started
+
+      reservation:
+        condition: service_started
+
+      kitchen:
+        condition: service_started
+
+      order:
+        condition: service_started
+
+      payment:
+        condition: service_started
+
+    networks:
+      - app-network
