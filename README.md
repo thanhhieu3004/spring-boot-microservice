@@ -1,6 +1,6 @@
 # spring-boot-microservice
 
-Hệ thống microservice cho bài toán nhà hàng, xây dựng bằng Spring Boot 4, Spring Cloud, PostgreSQL, Kafka, Redis, Keycloak và Eureka.
+Hệ thống microservice cho bài toán đặt bàn/gọi món online cho nhà hàng, xây dựng bằng Spring Boot 4, Spring Cloud, PostgreSQL, Kafka, Redis, Keycloak và Eureka.
 
 ## Tổng quan
 
@@ -82,7 +82,7 @@ Luồng chính:
 
 - CRUD nhà hàng
 - Quản lý bàn và lầu
-- Cập nhật trạng thái bàn/lầu
+- Cập nhật trạng thái bàn/lầu (thông qua kafka, api)
 
 ### Menu
 
@@ -93,7 +93,7 @@ Luồng chính:
 
 ### Customer
 
-- CRUD khách hàng
+- Tạo khách hàng nếu chưa tồn tại (kafka)
 - Khóa / mở khóa khách hàng
 - Nhận sự kiện thanh toán thành công để tạo khách hàng nếu chưa tồn tại
 
@@ -105,12 +105,12 @@ Luồng chính:
 
 ### Kitchen
 
-- Tạo đơn bếp từ sự kiện order
+- Tạo đơn bếp từ sự kiện order (kafka)
 - Cập nhật món đã nấu xong / hết món
 
 ### Order
 
-- Tạo / cập nhật / hủy đơn món
+- Tạo / cập nhật / hủy đơn món (api, kafka)
 - Xác nhận đơn
 - Cập nhật trạng thái theo sự kiện từ bếp và thanh toán
 
@@ -310,4 +310,31 @@ Các service dùng cấu hình theo `application.properties`:
   - `kitchen.food.complete`
   - `kitchen.foodOrder.complete`
 - `README.md` này là tài liệu chạy nhanh và tổng quan cho toàn bộ repo.
+
+## Tài khoản demo
+
+Các tài khoản dưới đây được tạo sẵn trong Keycloak để phục vụ việc **test hệ thống**:
+
+| Role | Tài khoản | Mật khẩu | Mục đích |
+|---|---|---|---|
+| `ADMIN` | `admin` | `admin` | Quản lý toàn bộ hệ thống |
+| `WAITER` | `waiter` | `waiter` | Nhân viên phục vụ |
+| `KITCHEN` | `kitchen` | `kitchen` | Nhân viên bếp |
+
+
+### Khách hàng — Quét QR bàn
+
+Khách hàng **không cần đăng nhập** để gọi món tại bàn.
+
+Mỗi bàn ăn trong hệ thống có một **QR Code riêng**, được tạo và quản lý trong phần **quản lý bàn ăn** của Restaurant Management.
+
+Khách hàng chỉ cần:
+
+1. Quét **QR Code** được gắn trên bàn.
+2. Truy cập giao diện gọi món.
+3. Xem menu.
+4. Chọn món và thêm vào đơn hàng.
+5. Gửi đơn món mà **không cần đăng nhập tài khoản**.
+
+> QR Code của từng bàn được quản lý trong chức năng **Bàn ăn** của hệ thống quản lý nhà hàng.
 
