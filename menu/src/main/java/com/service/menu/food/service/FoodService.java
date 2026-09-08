@@ -57,6 +57,10 @@ public class FoodService {
     public List<FoodEntity> findAll() {
         return foodRepository.findAll();
     }
+
+    public List<FoodEntity> findAllWithoutRedis(){
+        return foodRepository.findAll();
+    }
     
     public FoodEntity findById(Long foodId) {
         return foodRepository.findById(foodId)

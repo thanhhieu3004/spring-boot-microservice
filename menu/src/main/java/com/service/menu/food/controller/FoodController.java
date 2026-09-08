@@ -35,6 +35,16 @@ public class FoodController {
         return ResponseEntity.ok(response);
     }
 
+    @GetMapping("/without-redis")
+    public ResponseEntity<ApiResponse<List<FoodEntity>>> findAllWithoutRedis() {
+        List<FoodEntity> allFoods = foodService.findAllWithoutRedis();
+        ApiResponse<List<FoodEntity>> response = ApiResponse.<List<FoodEntity>>builder()
+                .message("Lấy danh sách tất cả món ăn không sài redis thành công")
+                .body(allFoods)
+                .build();
+        return ResponseEntity.ok(response);
+    }
+
     @PostMapping
     public ResponseEntity<ApiResponse<FoodEntity>> createFood(@RequestBody FoodCreateRequest request) {
         try {
