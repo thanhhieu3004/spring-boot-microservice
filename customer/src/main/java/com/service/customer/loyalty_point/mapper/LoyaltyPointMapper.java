@@ -1,15 +1,15 @@
-// package com.service.customer.loyalty_point.mapper;
+package com.service.customer.loyalty_point.mapper;
 
-// import java.util.List;
+import java.util.List;
 
-// import org.mapstruct.Mapper;
+import org.mapstruct.Mapper;
 
-// import com.service.customer.loyalty_point.dto.LoyaltyPointDto;
-// import com.service.customer.loyalty_point.entity.LoyaltyPointEntity;
+import com.service.customer.loyalty_point.dto.LoyaltyPointDto;
+import com.service.customer.loyalty_point.entity.LoyaltyPointEntity;
 
-// @Mapper(componentModel = "spring")
-// public interface LoyaltyPointMapper {
-//     LoyaltyPointDto toDto (LoyaltyPointEntity entity);
+@Mapper(componentModel = "spring")
+public interface LoyaltyPointMapper {
+    LoyaltyPointDto toDto(LoyaltyPointEntity entity);
 
-//     List<LoyaltyPointDto> toDtos(List<LoyaltyPointEntity> entities);
-// }
+    List<LoyaltyPointDto> toDtos(List<LoyaltyPointEntity> entities);
+}
