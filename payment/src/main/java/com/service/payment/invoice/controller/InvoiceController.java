@@ -46,11 +46,15 @@ public class InvoiceController {
     }
 
     @PostMapping("/online")
-    public ResponseEntity<?> processOnline(@RequestBody InvoiceCreateRequest request) {
+    public ResponseEntity<?> processOnline(@RequestBody InvoiceCreateRequest request,
+            @RequestParam(required = false, defaultValue = "VIETQR") String provider,
+            @RequestHeader(value = "X-Idempotency-Key", required = false) String idempotencyKey,
+            jakarta.servlet.http.HttpServletRequest httpRequest) {
         try {
             ApiResponse<Map<?, ?>> apiResponse = ApiResponse.<Map<?, ?>>builder()
-                    .body(service.processOnline(request))
-                    .message("Tạo hóa đơn thanh toán tiền mặt thành công")
+                    .body(service.processOnline(request, provider, idempotencyKey,
+                            httpRequest.getRemoteAddr()))
+                    .message("Tạo hóa đơn thanh toán online thành công, vui lòng hoàn tất thanh toán")
                     .build();
             return ResponseEntity.ok(apiResponse);
         } catch (Exception e) {

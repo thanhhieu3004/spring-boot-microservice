@@ -10,5 +10,7 @@ import com.service.payment.invoice_detail.entity.InvoiceDetailId;
 
 @Repository
 public interface InvoiceDetailRepository extends JpaRepository<InvoiceDetailEntity, InvoiceDetailId> {
-    public List<InvoiceDetailEntity> findByIdInvoiceId(Long invoiceId);
+    List<InvoiceDetailEntity> findByIdInvoiceId(Long invoiceId);
+
+    InvoiceDetailEntity findFirstByIdOrderId(Long orderId);
 }
