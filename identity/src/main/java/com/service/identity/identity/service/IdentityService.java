@@ -34,6 +34,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class IdentityService {
     private final Keycloak keycloak;
+    private final RestTemplate restTemplate;
 
     @Value("${keycloak.auth-server-url}")
     private String authUrl;
@@ -82,7 +83,6 @@ public class IdentityService {
         try {
             String tokenUrl = authUrl + "/realms/" + realm + "/protocol/openid-connect/token";
 
-            RestTemplate restTemplate = new RestTemplate();
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
 
@@ -107,7 +107,6 @@ public class IdentityService {
         try {
             String tokenUrl = authUrl + "/realms/" + realm + "/protocol/openid-connect/token";
 
-            RestTemplate restTemplate = new RestTemplate();
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
 
@@ -131,7 +130,6 @@ public class IdentityService {
         try {
             String logoutUrl = authUrl + "/realms/" + realm + "/protocol/openid-connect/logout";
 
-            RestTemplate restTemplate = new RestTemplate();
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
 
