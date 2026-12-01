@@ -10,9 +10,11 @@ import com.service.order.order_detail.entity.OrderDetailId;
 
 @Repository
 public interface OrderDetailRepository extends JpaRepository<OrderDetailEntity, OrderDetailId> {
-    public List<OrderDetailEntity> findByIdOrderId(Long orderId);
+    List<OrderDetailEntity> findByIdOrderId(Long orderId);
 
-    public OrderDetailEntity findByIdOrderIdAndIdFoodId(Long orderId, Long foodId);
+    List<OrderDetailEntity> findByIdOrderIdIn(List<Long> orderIds);
 
-    public int deleteByIdOrderId(Long orderId);
+    OrderDetailEntity findByIdOrderIdAndIdFoodId(Long orderId, Long foodId);
+
+    int deleteByIdOrderId(Long orderId);
 }

@@ -169,4 +169,22 @@ public class OrderController {
                 .build();
         return ResponseEntity.ok(apiResponse);
     }
+
+    /** Gộp nhiều đơn cùng bàn thành 1 đơn. */
+    @PostMapping("/merge")
+    public ResponseEntity<?> merge(@RequestParam("tableId") Long tableId,
+            @RequestParam("orderIds") List<Long> orderIds) {
+        try {
+            ApiResponse<OrderDto> apiResponse = ApiResponse.<OrderDto>builder()
+                    .body(service.merge(tableId, orderIds))
+                    .message("Gộp đơn hàng thành công")
+                    .build();
+            return ResponseEntity.ok(apiResponse);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(ApiResponse.<OrderDto>builder()
+                    .body(null)
+                    .message(e.getMessage())
+                    .build());
+        }
+    }
 }

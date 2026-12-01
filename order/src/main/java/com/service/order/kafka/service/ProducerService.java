@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 
 import com.service.order.kafka.event.send.OrderConfirmedEvent;
 import com.service.order.kafka.event.send.OrderDeleteEvent;
+import com.service.order.kafka.event.send.OrderMergedEvent;
 
 import lombok.RequiredArgsConstructor;
 
@@ -21,4 +22,7 @@ public class ProducerService {
         kafkaTemplate.send("order.deleted", event);
     }
 
+    public void sendOrderMergedEvent(OrderMergedEvent event) {
+        kafkaTemplate.send("order.merged", event);
+    }
 }
