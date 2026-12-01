@@ -4,11 +4,16 @@ import java.util.stream.Collectors;
 
 import org.springframework.cloud.gateway.filter.GatewayFilter;
 import org.springframework.cloud.gateway.filter.factory.AbstractGatewayFilterFactory;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Component;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.server.ServerWebExchange;
+
+import reactor.core.publisher.Mono;
 
 @Component
 public class SecurityHeaderFilter
@@ -20,11 +25,11 @@ public class SecurityHeaderFilter
 
     @Override
     public GatewayFilter apply(Config config) {
-
         return (exchange, chain) -> exchange.getPrincipal()
-                .cast(JwtAuthenticationToken.class)
+                // AnonymousAuthenticationToken không phải JwtAuthenticationToken -> ofType để
+                // tránh ClassCastException.
+                .ofType(JwtAuthenticationToken.class)
                 .flatMap(jwtAuth -> {
-
                     Jwt jwt = jwtAuth.getToken();
 
                     String userId = jwt.getSubject();
@@ -51,10 +56,29 @@ public class SecurityHeaderFilter
 
                     return chain.filter(mutatedExchange);
                 })
-                .switchIfEmpty(chain.filter(exchange));
+                .switchIfEmpty(Mono.defer(() -> {
+                    // Không có JWT: chỉ cho phép các route công khai, còn lại trả 401
+                    // thay vì lặng lẽ chuyển tiếp request chưa xác thực.
+                    if (isPublicRoute(exchange.getRequest())) {
+                        return chain.filter(exchange);
+                    }
+                    return Mono.error(new ResponseStatusException(HttpStatus.UNAUTHORIZED,
+                            "Yêu cầu cần xác thực"));
+                }));
+    }
+
+    private boolean isPublicRoute(ServerHttpRequest request) {
+        String path = request.getPath().value();
+        HttpMethod method = request.getMethod();
+        if (method == null) {
+            return false;
+        }
+        return (method == HttpMethod.GET && path.startsWith("/menu/api/"))
+                || (method == HttpMethod.POST && path.startsWith("/order/api/"))
+                || (method == HttpMethod.GET && path.startsWith("/restaurant/api/table/qrCode/"))
+                || path.startsWith("/payment/api/payment/");
     }
 
     public static class Config {
     }
 }
-

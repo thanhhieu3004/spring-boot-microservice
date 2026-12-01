@@ -54,6 +54,8 @@ public class SecurityConfig {
                 
                 .pathMatchers("/payment/api/transaction/**").hasAnyRole("WAITER", "ADMIN")
                 .pathMatchers("/payment/api/invoice/**").hasAnyRole("WAITER", "ADMIN")
+                // Webhook IPN/Return của VNPAY/MoMo phải gọi được không cần đăng nhập.
+                .pathMatchers("/payment/api/payment/**").permitAll()
                 
                 .pathMatchers("/customer/api/**").hasAnyRole("ADMIN", "WAITER")
             )
