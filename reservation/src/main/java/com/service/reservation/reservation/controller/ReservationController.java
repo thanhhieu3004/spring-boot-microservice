@@ -70,11 +70,19 @@ public class ReservationController {
 
     @PostMapping("/cancel/{id}")
     public ResponseEntity<ApiResponse<ReserveEntity>> cancelReserve(@PathVariable Long id, 
-                                            @RequestHeader("X-User-Id") String userId) {
-        return ResponseEntity.ok(ApiResponse.<ReserveEntity>builder()
-                .body(reserveService.cancelReserve(id, userId))
-                .message("Hủy đặt bàn thành công")
-                .build());
+                                            @RequestHeader("X-User-Id") String userId,
+                                            @RequestParam(value = "reason", required = false) String reason) {
+        try {
+            return ResponseEntity.ok(ApiResponse.<ReserveEntity>builder()
+                    .body(reserveService.cancelReserve(id, userId, reason))
+                    .message("Hủy đặt bàn thành công")
+                    .build());
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(ApiResponse.<ReserveEntity>builder()
+                    .body(null)
+                    .message(e.getMessage())
+                    .build());
+        }
     }
 
     @GetMapping("/restaurant/{restaurantId}")
@@ -108,9 +116,9 @@ public class ReservationController {
     }
 
     @DeleteMapping("/reserve/checkin")
-    public ResponseEntity<?> deleteByStatusCheckin(@RequestBody List<Long> ids){
+    public ResponseEntity<?> deleteCheckedInReservations(@RequestBody List<Long> ids){
         ApiResponse<?> apiResponse = ApiResponse.builder()
-                        .body(reserveService.deleteByStatusCheckin(ids))
+                        .body(reserveService.deleteCheckedInReservations(ids))
                         .message("Xóa các lịch đặt bàn đã checkin thành công")
                         .build();
         return ResponseEntity.ok(apiResponse);

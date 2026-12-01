@@ -9,6 +9,9 @@ import com.service.menu.food.entity.FoodEntity;
 
 @Repository
 public interface FoodRepository extends JpaRepository<FoodEntity, Long> {
-    public List<FoodEntity> findByStatus(String status);
-    public List<FoodEntity> findByCategoryId(Long id);
+    List<FoodEntity> findByStatus(String status);
+
+    List<FoodEntity> findByCategoryId(Long id);
+
+    List<FoodEntity> findByCategoryIdAndStatus(Long categoryId, String status);
 }

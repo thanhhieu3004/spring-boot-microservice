@@ -45,6 +45,15 @@ public class FoodController {
         return ResponseEntity.ok(response);
     }
 
+    @GetMapping("/including-inactive")
+    public ResponseEntity<ApiResponse<List<FoodEntity>>> findAllIncludingInactive() {
+        ApiResponse<List<FoodEntity>> response = ApiResponse.<List<FoodEntity>>builder()
+                .message("Lấy toàn bộ món ăn (kể cả ngừng bán) thành công")
+                .body(foodService.findAllIncludingInactive())
+                .build();
+        return ResponseEntity.ok(response);
+    }
+
     @PostMapping
     public ResponseEntity<ApiResponse<FoodEntity>> createFood(@RequestBody FoodCreateRequest request) {
         try {
@@ -64,7 +73,7 @@ public class FoodController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<ApiResponse<FoodEntity>> update(@PathVariable Long foodId, @RequestBody FoodUpdateRequest request) {
+    public ResponseEntity<ApiResponse<FoodEntity>> update(@PathVariable("id") Long foodId, @RequestBody FoodUpdateRequest request) {
         try {
             FoodEntity updatedFood = foodService.update(foodId, request);
             ApiResponse<FoodEntity> response = ApiResponse.<FoodEntity>builder()

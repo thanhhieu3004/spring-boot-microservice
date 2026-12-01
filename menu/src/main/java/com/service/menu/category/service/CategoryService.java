@@ -53,7 +53,7 @@ public class CategoryService {
         return null;
     }
 
-    @CacheEvict(value = "category_food", key = "'all'")
+    @CacheEvict(value = { "category_food", "foods" }, allEntries = true)
     @Transactional
     public void delete(Long id) {
         try {

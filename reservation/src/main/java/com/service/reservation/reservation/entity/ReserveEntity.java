@@ -57,6 +57,15 @@ public class ReserveEntity {
     @Column(name = "employee_id")
     private String employeeId;
 
+    @Column(name = "cancelled_at")
+    private Instant cancelledAt;
+
+    @Column(name = "cancelled_by")
+    private String cancelledBy;
+
+    @Column(name = "cancel_reason")
+    private String cancelReason;
+
     @Column(name = "created_at")
     @CreationTimestamp
     private Instant createdAt;
