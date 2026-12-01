@@ -1,0 +1,57 @@
+# ============================================================
+# Eureka HA overlay (3 nodes)
+#
+# Chạy cùng docker-compose.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.eureka-ha.yml up -d
+#
+# Cả 3 node trỏ registry lẫn nhau qua cùng port nội bộ 8761.
+# Các service nên đặt EUREKA_CLIENT_SERVICEURL_DEFAULTZONE trỏ cả 3 node:
+#   http://eureka:8761/eureka/,http://eureka2:8761/eureka/,http://eureka3:8761/eureka/
+# ============================================================
+
+services:
+
+  eureka:
+    environment:
+      EUREKA_INSTANCE_HOSTNAME: eureka
+      EUREKA_DEFAULT_ZONE: http://eureka:8761/eureka/,http://eureka2:8761/eureka/,http://eureka3:8761/eureka/
+
+  eureka2:
+    build:
+      context: ./eureka
+      dockerfile: Dockerfile
+    container_name: eureka2
+    ports:
+      - "8762:8761"
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms128m -Xmx256m"
+      EUREKA_INSTANCE_HOSTNAME: eureka2
+      EUREKA_DEFAULT_ZONE: http://eureka:8761/eureka/,http://eureka2:8761/eureka/,http://eureka3:8761/eureka/
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:8761/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  eureka3:
+    build:
+      context: ./eureka
+      dockerfile: Dockerfile
+    container_name: eureka3
+    ports:
+      - "8763:8761"
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms128m -Xmx256m"
+      EUREKA_INSTANCE_HOSTNAME: eureka3
+      EUREKA_DEFAULT_ZONE: http://eureka:8761/eureka/,http://eureka2:8761/eureka/,http://eureka3:8761/eureka/
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:8761/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
