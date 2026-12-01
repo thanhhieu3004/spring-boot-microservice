@@ -44,6 +44,11 @@ public class FoodOrderEntity {
     @Column(name = "order_created_at")
     private Instant orderCreatedAt;
 
+    /** Số món còn WAITING - dùng để kiểm tra hoàn thành đơn O(1) thay vì quét toàn bộ detail. */
+    @Column(name = "waiting_count", nullable = false)
+    @Builder.Default
+    private int waitingCount = 0;
+
 
     @Column(name = "created_at")
     @CreationTimestamp

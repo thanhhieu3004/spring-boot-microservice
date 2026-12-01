@@ -5,8 +5,6 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
-import com.service.kitchen.food_order.entity.FoodOrderEntity;
-import com.service.kitchen.food_order.service.FoodOrderService;
 import com.service.kitchen.food_order_detail.entity.DetailStatus;
 import com.service.kitchen.food_order_detail.entity.FoodOrderDetailEntity;
 import com.service.kitchen.food_order_detail.entity.FoodOrderDetailId;
@@ -21,44 +19,46 @@ import lombok.RequiredArgsConstructor;
 public class FoodOrderDetailService {
     private final FoodOrderDetailRepository repository;
 
-    public List<FoodOrderDetailEntity> create(){
+    public List<FoodOrderDetailEntity> create() {
         return null;
     }
 
-    public void createAll(OrderConfirmedEvent event, Long foodOrderId){
-        List<FoodOrderDetailEntity> foodOrderDetailEntities = new ArrayList<>();
-        for(Food food : event.getFoods()){
-            FoodOrderDetailId foodOrderDetailId = new FoodOrderDetailId(foodOrderId, food.getId());
-            foodOrderDetailEntities.add(
-                FoodOrderDetailEntity.builder().status(DetailStatus.WAITING)
-                                    .id(foodOrderDetailId)
-                                    .foodName(food.getFoodName())
-                                    .quantity(food.getQuantity())
-                                    .price(food.getCurrentPrice())
-                                    .build()
-            );
-        }
-
-        repository.saveAll(foodOrderDetailEntities);
+    public List<FoodOrderDetailEntity> createAll(OrderConfirmedEvent event, Long foodOrderId) {
+        return createAll(event.getFoods(), foodOrderId);
     }
 
-    public List<FoodOrderDetailEntity> findByIdFoodOrderId(Long foodOrderId){
+    public List<FoodOrderDetailEntity> createAll(List<Food> foods, Long foodOrderId) {
+        List<FoodOrderDetailEntity> foodOrderDetailEntities = new ArrayList<>();
+        for (Food food : foods) {
+            FoodOrderDetailId foodOrderDetailId = new FoodOrderDetailId(foodOrderId, food.getId());
+            foodOrderDetailEntities.add(
+                    FoodOrderDetailEntity.builder().status(DetailStatus.WAITING)
+                            .id(foodOrderDetailId)
+                            .foodName(food.getFoodName())
+                            .quantity(food.getQuantity())
+                            .price(food.getCurrentPrice())
+                            .build());
+        }
+        return repository.saveAll(foodOrderDetailEntities);
+    }
+
+    public List<FoodOrderDetailEntity> findByIdFoodOrderId(Long foodOrderId) {
         return repository.findByIdFoodOrderId(foodOrderId);
     }
 
-    public FoodOrderDetailEntity findByIdFoodOrderIdAndIdFoodId(Long foodOrderId, Long foodId){
+    public FoodOrderDetailEntity findByIdFoodOrderIdAndIdFoodId(Long foodOrderId, Long foodId) {
         return repository.findByIdFoodOrderIdAndIdFoodId(foodOrderId, foodId);
     }
 
-    public FoodOrderDetailEntity update(FoodOrderDetailEntity entity){
+    public long countWaiting(Long foodOrderId) {
+        return repository.countByIdFoodOrderIdAndStatus(foodOrderId, DetailStatus.WAITING);
+    }
+
+    public FoodOrderDetailEntity update(FoodOrderDetailEntity entity) {
         return repository.save(entity);
     }
-    
-    public void deleteAll(List<FoodOrderDetailEntity> lDetailEntities){
+
+    public void deleteAll(List<FoodOrderDetailEntity> lDetailEntities) {
         repository.deleteAll(lDetailEntities);
     }
-
-    
-
-    
 }
